@@ -2,9 +2,9 @@ name: Cut versions
 on:
   workflow_dispatch:
     inputs:
-      versions:
-        description: which ones, as a JSON list
-        default: '["a","b","c","d","e"]'
+      reels:
+        description: 'reels to cut, as a JSON list, for example ["01-treadmill"]'
+        required: true
 permissions:
   contents: write      # to add the videos to the release
 jobs:
@@ -12,16 +12,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
+      fail-fast: false
       matrix:
-        v: ${{ fromJSON(inputs.versions) }}
+        reel: ${{ fromJSON(inputs.reels) }}
+        kind: [zoom, fast]
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null && pip install -q numpy scipy soundfile
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
       - run: |
           mkdir work && cd work
-          gh release download 31-website -p 31-website.mp4 -p voice.wav -p 'music-?.wav' -p timing.json
-          python3 ../cut/recut.py 31-website-${{ matrix.v }}
-          gh release upload 31-website 31-website-${{ matrix.v }}.mp4 31-website-${{ matrix.v }}.jpg --clobber
+          gh release download "$REEL" -p "$REEL.mp4"
+          python3 ../cut/two.py "$REEL" "$KIND"
+          gh release upload "$REEL" "$REEL-$KIND.mp4" "$REEL-$KIND.jpg" --clobber
         env:
+          REEL: ${{ matrix.reel }}
+          KIND: ${{ matrix.kind }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

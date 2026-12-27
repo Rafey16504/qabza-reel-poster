@@ -1,3 +1,7 @@
 {
- "jobs": {}
+ "jobs": {
+  "31-website-c/trial": {
+   "fails": 1
+  }
+ }
 }

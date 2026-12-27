@@ -46,10 +46,10 @@ def make(k):
     p = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,width,height,nb_frames,duration", "-of", "json", f"{OUT}/{k}.mp4"], capture_output=True, text=True).stdout)["streams"]
     print(k, f"{dur / speed:.1f}s, wanted {n / speed:.0f} frames, got {p[0]['nb_frames']}, audio {p[1]['duration']}, {os.path.getsize(f'{OUT}/{k}.mp4') / 1e6:.0f} MB |", lines[0]["text"], "...", lines[-1]["text"], flush=True)
 if __name__ == "__main__":
-    for k in sys.argv[1:] or V: make(k)
+    todo = sys.argv[1:] or list(V)
+    for k in todo: make(k)
     # what a person would look at: the first seconds and the whole reel, per version
-    for k in V:
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", f"{k}.mp4", "-vf", "fps=1/2.4,scale=150:-1,tile=14x1", "-frames:v", "1", f"{k}.jpg"], check=True)
+    for k in todo:
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", f"{k}.mp4", "-vf", "fps=1/2,scale=190:-1,tile=16x1", "-frames:v", "1", f"{k}.jpg"], check=True)
         q = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", f"{k}.mp4", "-vf", "scale=270:-2,blackdetect=d=0.05:pix_th=0.05,freezedetect=n=0.0003:d=1.2", "-af", "ebur128=peak=true,silencedetect=n=-45dB:d=0.7", "-f", "null", "-"], capture_output=True, text=True).stderr
         print(k, "loudness", re.findall(r"I:\s+(-?[\d.]+) LUFS", q)[-1], "problems:", re.findall(r"black_start.*|freeze_start.*|silence_start.*", q) or "none")
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *[x for k in V for x in ("-i", f"{k}.jpg")], "-filter_complex", f"vstack=inputs={len(V)}", "sheet.jpg"], check=True)

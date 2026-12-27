@@ -1,0 +1,34 @@
+name: Shrink for Chrome
+# Every video of a release over 10 MB also gets a copy under 10 MB, <name>-small.mp4 (Chrome uploads at most 10 MB)
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        required: true
+permissions:
+  contents: write
+jobs:
+  shrink:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+      - run: |
+          gh release download "$REL" -p '*.mp4'
+          for f in *.mp4; do
+            case "$f" in *-small.mp4) continue;; esac
+            [ "$(stat -c %s "$f")" -gt 10000000 ] || continue
+            o="${f%.mp4}-small.mp4"; d=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$f")
+            b=$(python3 -c "print(int(9.2e6*8/$d/1000-128))")
+            for p in 1 2; do
+              if [ $p = 1 ]; then out="-an -f null /dev/null"; else out="-c:a aac -b:a 128k -movflags +faststart $o"; fi
+              ffmpeg -y -loglevel error -i "$f" -c:v libx264 -preset slow -b:v ${b}k -pass $p -pix_fmt yuv420p $out
+            done
+            ls -l "$o"; ffprobe -v error -show_entries stream=codec_type,width,height,duration -of csv "$o"
+            [ "$(stat -c %s "$o")" -lt 10000000 ]
+            gh release upload "$REL" "$o" --clobber
+          done
+        env:
+          REL: ${{ inputs.release }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

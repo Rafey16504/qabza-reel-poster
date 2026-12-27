@@ -32,10 +32,11 @@ class Fake:
         return "m" + c
 
 class World:
-    def __init__(s, live=True, start="2026-12-27 23:40", n=3):
+    def __init__(s, live=True, start="2026-12-27 23:40", n=3, versions="abcde"):
+        s.v = versions
         cap = lambda x: x + " title\n\nbody"
         s.plan = dict(live=live, feed_time="20:00",
-                      reels=[dict(name=f"r{i}", caption=cap(f"r{i}"), trials=[dict(file=f"r{i}{v}", caption=cap(f"r{i}{v}")) for v in "abcde"]) for i in range(1, n + 1)])
+                      reels=[dict(name=f"r{i}", caption=cap(f"r{i}"), trials=[dict(file=f"r{i}{v}", caption=cap(f"r{i}{v}")) for v in versions]) for i in range(1, n + 1)])
         s.now = datetime.strptime(start, "%Y-%m-%d %H:%M").replace(tzinfo=T.PKT)
         s.state = {"jobs": {}}; s.disk = copy.deepcopy(s.state)
         s.n = 0; s.cont = {}; s.media = []; s.fail = []; s.offline = s.lag = s.ignores_trial = False; s.logs = []
@@ -50,16 +51,22 @@ class World:
             if on(s.now): s.tick()
             s.now = s.now.replace(minute=33) if s.now.minute < 33 else (s.now + timedelta(hours=1)).replace(minute=3)
     def posts(s): return [(m["caption"].split()[0], m["timestamp"][5:16]) for m in s.media]
-    def check(s, t, want=18):
+    def check(s, t, want=None):
+        want = want or 3 * (len(s.v) + 1)
         p = [x[0] for x in s.posts()]; t.assertEqual(len(p), len(set(p)), p); t.assertEqual(len(p), want, (p, s.logs[-5:]))
         at = {n: datetime.strptime("2026-" + w if w[:2] == "12" else "2027-" + w, "%Y-%m-%dT%H:%M") for n, w in s.posts()}
         tr = sorted(v for k, v in at.items() if len(k) == 3)
         for a, b in zip(tr, tr[1:]): t.assertGreaterEqual(b - a, timedelta(hours=2, minutes=45))
-        for r in ("r1", "r2", "r3")[:want // 6]: t.assertGreaterEqual(at[r] - max(at[r + v] for v in "abcde"), timedelta(hours=5, minutes=59))
+        for r in ("r1", "r2", "r3")[:want // (len(s.v) + 1)]: t.assertGreaterEqual(at[r] - max(at[r + v] for v in s.v), timedelta(hours=5, minutes=59))
 
 class Tests(unittest.TestCase):
     def test_normal(s):
         w = World(); w.go(24 * 5); w.check(s); print("\nnormal:", *w.posts(), sep="\n  ")
+        s.assertEqual([x[1][:8] for x in w.posts() if len(x[0]) == 2], ["12-28T20", "12-29T20", "12-30T20"])
+    def test_two_versions(s):
+        for h in range(0, 24, 3):
+            w = World(start=f"2026-12-28 {h:02d}:10", versions="zf"); w.go(24 * 7); w.check(s)
+        w = World(versions="zf"); w.go(24 * 5); w.check(s)
         s.assertEqual([x[1][:8] for x in w.posts() if len(x[0]) == 2], ["12-28T20", "12-29T20", "12-30T20"])
     def test_not_live(s):
         w = World(live=False); w.go(72); s.assertEqual(w.media, []); s.assertEqual(w.cont, {})

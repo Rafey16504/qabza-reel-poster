@@ -1,0 +1,30 @@
+name: Post reels
+on:
+  schedule:            # UTC; Pakistan is 5 hours ahead
+    - cron: "3,33 * * * *"
+  workflow_dispatch:
+    inputs:
+      command:
+        type: choice
+        options: [check, status, run]
+        default: check
+concurrency:           # never two at once
+  group: post
+  cancel-in-progress: false
+permissions:
+  contents: write      # to save state.json
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main     # newest state, also when a run had to wait
+      - run: |
+          git config user.name "reel poster"
+          git config user.email "actions@users.noreply.github.com"
+          python3 trials.py ${{ github.event_name == 'schedule' && 'run' || inputs.command }}
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          GH_TOKEN: ${{ github.token }}

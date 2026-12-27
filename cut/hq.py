@@ -61,6 +61,6 @@ r["worst"] = [[i, round(new[i], 1)] for i in worst]
 files = [src, out] + ([old] if old else [])
 for i in worst:
     a = [y for f in files for y in ("-ss", f"{max(i / 60 - .004, 0):.4f}", "-i", f)]
-    run("ffmpeg", "-y", "-loglevel", "error", *a, "-filter_complex", f"hstack=inputs={len(files)}", "-frames:v", "1", f"{base}-{variant}-f{i}.png")
+    run("ffmpeg", "-y", "-loglevel", "error", *a, "-filter_complex", f"hstack=inputs={len(files)}", "-frames:v", "1", "-q:v", "2", f"{base}-{variant}-f{i}.jpg")
 json.dump(r, open(f"{base}-{variant}.json", "w"), indent=1)
 print(json.dumps(r, indent=1))

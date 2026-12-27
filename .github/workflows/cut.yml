@@ -1,6 +1,10 @@
 name: Cut versions
 on:
   workflow_dispatch:
+    inputs:
+      versions:
+        description: which ones, as a JSON list
+        default: '["a","b","c","d","e"]'
 permissions:
   contents: write      # to add the videos to the release
 jobs:
@@ -9,7 +13,7 @@ jobs:
     timeout-minutes: 30
     strategy:
       matrix:
-        v: [a, b, c, d, e]
+        v: ${{ fromJSON(inputs.versions) }}
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null && pip install -q numpy scipy soundfile

@@ -14,7 +14,7 @@ line = lambda i: (start(i), end(i))
 V = {
  "31-website-a": ([(word(7, "go") - .06, word(7, "because") - .06), *map(line, (0, 1, 2, 3, 4, 5, 6)), (start(7), word(7, "go") - .06)], 1.08, .5, "eq=contrast=1.06:saturation=1.18,colorbalance=rm=.05:bm=-.05", 4),
  "31-website-b": ([*map(line, (2, 3, 4, 5, 0, 1, 6, 7))], 1.04, .5, "eq=contrast=1.04:saturation=.94,colorbalance=rm=-.04:bm=.07:bs=.04", 8),
- "31-website-c": ([*map(line, (1, 2, 3, 4, 5, 6, 7))], 1.10, .5, "eq=contrast=1.12:saturation=1.05:brightness=-.015,vignette=PI/5", 2),
+ "31-website-c": ([*map(line, (1, 2, 3, 4, 5, 6, 7))], 1.10, .5, "eq=contrast=1.08:saturation=1.1:brightness=.035,colorbalance=rm=.03:gm=-.02:bm=.04", 2),
  "31-website-d": ([(word(3, "imagine") - .06, end(3)), *map(line, (4, 0, 1, 2, 5, 6, 7))], 1.02, .5, "curves=preset=vintage,eq=saturation=1.1", 6),
  "31-website-e": ([*map(line, (4, 0, 1, 2, 5, 6, 7))], 1.06, .5, "eq=brightness=.03:contrast=1.03:saturation=1.12,colorbalance=rh=.06:gh=.02:bh=-.06", 10),
 }
@@ -38,7 +38,7 @@ def make(k):
     import mix; mix.main(k)
     W, H = [int(round(x / z / 2) * 2) for x in (1080, 1920)];
     for i, h in enumerate(hook): open(f"hook{i}.txt", "w").write(h)
-    text = ",".join(f"drawtext=fontfile={HERE}/font.ttf:textfile=hook{i}.txt:fontsize=118:fontcolor=white:borderw=11:bordercolor=0x15102B:x=(w-text_w)/2:y={hy + i * 126}:alpha='if(lt(t,2.3),1,max(0,1-(t-2.3)/0.3))':enable='lt(t,2.6)'" for i in range(2))
+    text = ",".join(f"drawtext=fontfile={HERE}/font.ttf:textfile=hook{i}.txt:fontsize=118:fontcolor=white:borderw=11:bordercolor=0x15102B{':box=1:boxcolor=0x15102B:boxborderw=26' if k.endswith('-a') else ''}:x=(w-text_w)/2:y={hy + i * 126}:alpha='if(lt(t,2.3),1,max(0,1-(t-2.3)/0.3))':enable='lt(t,2.6)'" for i in range(2))
     g = "".join(f"[{i}:v]" for i in range(len(F))) + f"concat=n={len(F)}:v=1:a=0,crop={W}:{H}:{int((1080 - W) * sx)}:{(1920 - H) // 2},scale=1080:1920:flags=lanczos,{look},setpts=PTS/{speed},fps=60,{text},format=yuv420p[o];[{len(F)}:a]atempo={speed}[snd]"
     inp = [x for a, b in F for x in ("-ss", f"{a / 60:.5f}", "-t", f"{(b - a) / 60:.5f}", "-i", f"{SRC}.mp4")]
     r = subprocess.run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-threads", "2", *inp, "-i", f"out/audio/{k}.wav", "-filter_complex_threads", "2", "-filter_complex", g, "-map", "[o]", "-map", "[snd]", "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-maxrate", "22M", "-bufsize", "30M", "-r", "60", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", f"{OUT}/{k}.mp4"], capture_output=True, text=True)

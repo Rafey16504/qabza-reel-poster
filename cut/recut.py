@@ -18,22 +18,33 @@ V = {
  "31-website-d": ([(word(3, "imagine") - .06, end(3)), *map(line, (4, 0, 1, 2, 5, 6, 7))], 1.02, .5, "curves=preset=vintage,eq=saturation=1.1", 6),
  "31-website-e": ([*map(line, (4, 0, 1, 2, 5, 6, 7))], 1.06, .5, "eq=brightness=.03:contrast=1.03:saturation=1.12,colorbalance=rh=.06:gh=.02:bh=-.06", 10),
 }
+# speed, on-screen hook (two lines), its height
+X = {
+ "31-website-a": (1.08, ("ONE FINGER.", "ONE LOOP."), 470),
+ "31-website-b": (1.04, ("DRAW IT.", "KEEP IT."), 300),
+ "31-website-c": (1.10, ("TRY THIS", "WITH YOUR THUMB"), 300),
+ "31-website-d": (1.06, ("WHAT IF WALKING", "WORKED LIKE THIS?"), 300),
+ "31-website-e": (1.02, ("WHICH PARK", "WOULD YOU TAKE?"), 300),
+}
+HERE = os.path.dirname(os.path.abspath(__file__))
 def make(k):
-    parts, z, sx, look, bars = V[k]; F = [(round(a * 60), round(b * 60)) for a, b in parts]; n = sum(b - a for a, b in F); dur = n / 60
+    parts, z, sx, look, bars = V[k]; speed, hook, hy = X[k]; F = [(round(a * 60), round(b * 60)) for a, b in parts]; n = sum(b - a for a, b in F); dur = n / 60
     v, sr = sf.read("voice.wav"); out, lines, t = [], [], 0; f = int(.004 * sr)
     for a, b in F:
         y = v[int(a / 60 * sr):int(a / 60 * sr) + int((b - a) / 60 * sr)].copy(); y = np.pad(y, (0, int((b - a) / 60 * sr) - len(y))); y[:f] *= np.linspace(0, 1, f); y[-f:] *= np.linspace(1, 0, f); out.append(y)
         ws = [dict(w, t0=round(w["t0"] - a / 60 + t, 3), t1=round(w["t1"] - a / 60 + t, 3)) for l in L for w in l["words"] if a / 60 - .01 <= w["t0"] < b / 60 - .02]; lines.append(dict(t0=ws[0]["t0"], t1=min(ws[-1]["t1"], t + (b - a) / 60), text=" ".join(w["w"] for w in ws), words=ws)); t += (b - a) / 60
     sf.write(f"out/voice/{k}.wav", np.concatenate(out), sr); json.dump(dict(dur=round(dur, 4), lines=lines), open(f"voice/timing/{k}.json", "w"))
-    m, s2 = sf.read("music.wav"); m = np.roll(m, -int(bars * tm["dur"] / 16 * s2), axis=0); need = int(round(dur * s2)); m = np.concatenate([m, m])[:need]; sf.write(f"out/music/{k}.wav", m, s2)
+    m, s2 = sf.read(f"music-{k[-1]}.wav"); need = int(round(dur * s2)); m = np.concatenate([m, m])[:need]; sf.write(f"out/music/{k}.wav", m, s2)
     import mix; mix.main(k)
     W, H = [int(round(x / z / 2) * 2) for x in (1080, 1920)];
-    g = "".join(f"[{i}:v]" for i in range(len(F))) + f"concat=n={len(F)}:v=1:a=0,crop={W}:{H}:{int((1080 - W) * sx)}:{(1920 - H) // 2},scale=1080:1920:flags=lanczos,{look},format=yuv420p[o]"
+    for i, h in enumerate(hook): open(f"hook{i}.txt", "w").write(h)
+    text = ",".join(f"drawtext=fontfile={HERE}/font.ttf:textfile=hook{i}.txt:fontsize=118:fontcolor=white:borderw=11:bordercolor=0x15102B:x=(w-text_w)/2:y={hy + i * 126}:alpha='if(lt(t,2.3),1,max(0,1-(t-2.3)/0.3))':enable='lt(t,2.6)'" for i in range(2))
+    g = "".join(f"[{i}:v]" for i in range(len(F))) + f"concat=n={len(F)}:v=1:a=0,crop={W}:{H}:{int((1080 - W) * sx)}:{(1920 - H) // 2},scale=1080:1920:flags=lanczos,{look},setpts=PTS/{speed},fps=60,{text},format=yuv420p[o];[{len(F)}:a]atempo={speed}[snd]"
     inp = [x for a, b in F for x in ("-ss", f"{a / 60:.5f}", "-t", f"{(b - a) / 60:.5f}", "-i", f"{SRC}.mp4")]
-    r = subprocess.run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-threads", "2", *inp, "-i", f"out/audio/{k}.wav", "-filter_complex_threads", "2", "-filter_complex", g, "-map", "[o]", "-map", f"{len(F)}:a", "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-maxrate", "22M", "-bufsize", "30M", "-r", "60", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", f"{OUT}/{k}.mp4"], capture_output=True, text=True)
+    r = subprocess.run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-threads", "2", *inp, "-i", f"out/audio/{k}.wav", "-filter_complex_threads", "2", "-filter_complex", g, "-map", "[o]", "-map", "[snd]", "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-maxrate", "22M", "-bufsize", "30M", "-r", "60", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", f"{OUT}/{k}.mp4"], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-600:]
     p = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,width,height,nb_frames,duration", "-of", "json", f"{OUT}/{k}.mp4"], capture_output=True, text=True).stdout)["streams"]
-    print(k, f"{dur:.1f}s, wanted {n} frames, got {p[0]['nb_frames']}, audio {p[1]['duration']}, {os.path.getsize(f'{OUT}/{k}.mp4') / 1e6:.0f} MB |", lines[0]["text"], "...", lines[-1]["text"], flush=True)
+    print(k, f"{dur / speed:.1f}s, wanted {n / speed:.0f} frames, got {p[0]['nb_frames']}, audio {p[1]['duration']}, {os.path.getsize(f'{OUT}/{k}.mp4') / 1e6:.0f} MB |", lines[0]["text"], "...", lines[-1]["text"], flush=True)
 if __name__ == "__main__":
     for k in sys.argv[1:] or V: make(k)
     # what a person would look at: the first seconds and the whole reel, per version

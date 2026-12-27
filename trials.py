@@ -1,4 +1,5 @@
 """Instagram trial reels for @appqabza, on Meta's official API. Runs on GitHub Actions, see README.md.
+Only the trials: the main reels are scheduled on instagram.com itself (owner, 2026-12-28).
 
   python trials.py status    what is done and what comes next (posts nothing)
   python trials.py check     real account, posts nothing: token, account, plan and videos
@@ -13,6 +14,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PKT = timezone(timedelta(hours=5))
 BEFORE_FEED = timedelta(hours=6)          # last trial to feed (owner, 2026-12-27)
+TRIALS_START = 10                         # o'clock, the day before the feed post
 GAP = timedelta(hours=2, minutes=50)      # between two trials
 GRAPH = "https://graph.facebook.com/v27.0/"
 
@@ -59,24 +61,11 @@ class Instagram:
     def post(self, path, body):
         return self.call(GRAPH + path, json.dumps(body).encode(), {"Content-Type": "application/json"})
 
-    def start(self, caption, link=None):
-        """A trial (link given: Instagram fetches the video itself) or a feed reel (uploaded from here).
-        A trial must not use the direct upload: Instagram accepts trial_params there, then posts to everyone (2026-12-27)."""
-        body = {"media_type": "REELS", "caption": caption}
-        body.update({"video_url": link, "trial_params": {"graduation_strategy": "MANUAL"}} if link
-                    else {"upload_type": "resumable", "share_to_feed": True})
-        r = self.post(self.id + "/media", body)
-        return r["id"], r.get("uri")
-
-    def upload(self, uri, path):
-        if urllib.parse.urlparse(uri).hostname != "rupload.facebook.com":
-            raise Halt("Meta gave an unexpected upload address.")
-        n = os.path.getsize(path)     # the full-quality file, straight from here
-        with open(path, "rb") as f:
-            r = self.call(uri, f, {"Authorization": "OAuth " + self.t, "offset": "0", "file_size": str(n),
-                                   "Content-Length": str(n), "Content-Type": "application/octet-stream"}, 600)
-        if not r.get("success"):
-            raise ApiError("The upload failed")
+    def start(self, caption, link):
+        """A trial; Instagram fetches the video from the link. Never the direct upload: Instagram accepts trial_params
+        there, then posts to everyone (2026-12-27)."""
+        return self.post(self.id + "/media", {"media_type": "REELS", "caption": caption, "video_url": link,
+                                              "trial_params": {"graduation_strategy": "MANUAL"}})["id"]
 
     def status(self, container):
         return self.call(GRAPH + container + "?fields=status_code")["status_code"]
@@ -89,11 +78,6 @@ class Instagram:
 
 
 # ---------- what is due ----------
-def at(day, hhmm):
-    h, m = map(int, hhmm.split(":"))
-    return datetime(day.year, day.month, day.day, h, m, tzinfo=PKT)
-
-
 def when(s):
     return datetime.fromisoformat(s)
 
@@ -103,36 +87,25 @@ def done(state, name):
     return j if j and j.get("published") else None
 
 
-def trials_of(state, reel):
-    return [j for j in (done(state, t["file"] + "/trial") for t in reel["trials"]) if j]
+def feed_at(reel):
+    return datetime.strptime(reel["feed"], "%Y-%m-%d %H:%M").replace(tzinfo=PKT)
 
 
-def feed_due(plan, state, reel):
-    """The first feed time that is at least 6 hours after the last trial. None while trials are missing."""
-    got = trials_of(state, reel)
-    if len(got) < len(reel["trials"]):
-        return None
-    d = (max(when(j["published"]) for j in got) + BEFORE_FEED).astimezone(PKT)
-    evening = at(d.date(), plan["feed_time"])
-    if d <= evening:
-        return evening
-    return d if d.hour < 23 else at(d.date() + timedelta(days=1), plan["feed_time"])
+def trials_from(reel):
+    return (feed_at(reel) - timedelta(days=1)).replace(hour=TRIALS_START, minute=0)
 
 
 def due(plan, state, now):
-    """What to post now, as (file, kind, caption, reel name): the feed reel, or else the next trial.
-    A reel's trials start once the reel before it is on the feed."""
-    posted = lambda kind: [when(j["published"]) for n, j in state["jobs"].items() if n.endswith(kind) and j.get("published")]
-    reel = next((r for r in plan["reels"] if not done(state, r["name"] + "/feed")), None)
-    if not reel:
-        return []
-    if len(trials_of(state, reel)) == len(reel["trials"]):
-        ok = now >= feed_due(plan, state, reel) and all(now - f >= timedelta(hours=20) for f in posted("/feed"))
-        return [(reel["name"], "feed", reel["caption"], reel["name"])] if ok else []
-    if any(now - t < GAP for t in posted("/trial")):
-        return []
-    t = next(t for t in reel["trials"] if not done(state, t["file"] + "/trial"))
-    return [(t["file"], "trial", t["caption"], reel["name"])]
+    """The trial to post now, as (file, caption, reel name), or None. A reel's trials go out from 10:00 the day before its
+    feed post, until 6 hours before it. One that misses that is left out: it must never come after the main reel."""
+    if any(now - when(j["published"]) < GAP for j in state["jobs"].values() if j.get("published")):
+        return None
+    for reel in plan["reels"]:
+        if trials_from(reel) <= now <= feed_at(reel) - BEFORE_FEED:
+            for t in reel["trials"]:
+                if not done(state, t["file"] + "/trial"):
+                    return t["file"], t["caption"], reel["name"]
+    return None
 
 
 # ---------- posting, never twice ----------
@@ -140,20 +113,17 @@ def title(caption):
     return (caption or "").strip().split("\n")[0].strip()
 
 
-def on_instagram(api, name, caption, kind):
-    """The same reel already up? Protects against a lost or edited state file."""
+def on_instagram(api, name, caption):
+    """The same trial already up? Protects against a lost or edited state file."""
     same = [m for m in api.recent() if title(m.get("caption")) == title(caption)]
-    on_feed = [m for m in same if m.get("is_shared_to_feed")]
-    if kind == "feed":
-        return on_feed[0] if on_feed else None
-    if on_feed:
+    if any(m.get("is_shared_to_feed") for m in same):
         raise Halt(f"{name} is already on the feed, so it can't be a trial.")
     return same[0] if same else None
 
 
-def do_job(api, video, job_, state, save, clock, sleep, log):
-    name, kind, caption, reel = job_
-    key = f"{name}/{kind}"
+def do_job(api, job_, state, save, clock, sleep, log):
+    name, caption, reel = job_
+    key = f"{name}/trial"
     job = state["jobs"].setdefault(key, {})
 
     def finish(media, moment):
@@ -167,11 +137,11 @@ def do_job(api, video, job_, state, save, clock, sleep, log):
         if m:
             job["link"] = m.get("permalink")
             save()
-            if kind == "trial" and m.get("is_shared_to_feed"):
+            if m.get("is_shared_to_feed"):
                 raise Halt(f"{key} was meant as a trial, but Instagram shows it on the feed.")
 
     def found():
-        m = on_instagram(api, name, caption, kind)
+        m = on_instagram(api, name, caption)
         if m:
             finish(m["id"], datetime.strptime(m["timestamp"], "%Y-%m-%dT%H:%M:%S%z").astimezone(PKT))
         return bool(m)
@@ -200,14 +170,11 @@ def do_job(api, video, job_, state, save, clock, sleep, log):
     if not job.get("container"):
         if job.get("fails", 0) >= 4:
             raise Halt(f"{key}: the video failed 4 times.")
-        src = link(reel, name) if kind == "trial" else video(reel, name)
         job["fails"] = job.get("fails", 0) + 1
         save()
         try:
-            cid, uri = api.start(caption, src if kind == "trial" else None)
+            cid = api.start(caption, link(reel, name))
             log(f"sending {key}")
-            if kind == "feed":
-                api.upload(uri, src)
         except NetError:
             job["fails"] -= 1       # no internet is not the video's fault
             save()
@@ -222,7 +189,7 @@ def do_job(api, video, job_, state, save, clock, sleep, log):
     if st != "FINISHED":
         log(f"{key}: draft is {st}, trying again next run")
         return
-    # The upload can take minutes, so look once more, then write down the attempt before sending it.
+    # Processing can take minutes, so look once more, then write down the attempt before sending it.
     if found():
         return
     job.update(attempted=clock().isoformat(), tries=job.get("tries", 0) + 1)
@@ -230,20 +197,18 @@ def do_job(api, video, job_, state, save, clock, sleep, log):
     finish(api.publish(job["container"]), clock())
 
 
-def run(plan, state, save, api_factory, video, clock, sleep, log):
+def run(plan, state, save, api_factory, clock, sleep, log):
     if state.get("stopped"):
         return log("STOPPED: " + state["stopped"])
     if state.get("wait_until") and clock() < when(state["wait_until"]):
         return
-    jobs = due(plan, state, clock())
-    if not jobs:
+    job = due(plan, state, clock())
+    if not job:
         return
     if not plan["live"]:
-        return log("Not live yet. Due now: " + ", ".join(f"{j[0]} ({j[1]})" for j in jobs))
+        return log("Not live yet. Due now: " + job[0])
     try:
-        api = api_factory()
-        for j in jobs:
-            do_job(api, video, j, state, save, clock, sleep, log)
+        do_job(api_factory(), job, state, save, clock, sleep, log)
     except NetError as e:
         log(f"No clear answer ({e}), trying again next run")
     except (ApiError, Halt) as e:
@@ -269,22 +234,16 @@ def sh(*cmd):
     return r.stdout
 
 
-def video(reel, name):
-    """Each reel's videos are the files of the GitHub release with its name."""
-    f = HERE / "videos" / f"{name}.mp4"
-    if not f.exists():
-        sh("gh", "release", "download", reel, "-p", f.name, "-D", str(f.parent))
-    return f
-
-
 def link(reel, name):
-    """The public address of a trial version, for Instagram to fetch."""
+    """The public address of a trial version, for Instagram to fetch: a file of the GitHub release named after the reel."""
     return f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/{reel}/{name}.mp4"
 
 
 def check_plan(plan):
     names = [r["name"] for r in plan["reels"]] + [t["file"] for r in plan["reels"] for t in r["trials"]]
-    caps = [x["caption"] for r in plan["reels"] for x in [r, *r["trials"]]]
+    caps = [t["caption"] for r in plan["reels"] for t in r["trials"]]
+    days = [feed_at(r) for r in plan["reels"]]
+    assert days == sorted(set(days)), "feed times must be in order and all different"
     assert len(names) == len(set(names)), "a name is used twice"
     assert len({title(c) for c in caps}) == len(caps), "two captions share their first line"
     assert all(len(c) <= 2200 and c.count("#") <= 5 for c in caps), "caption too long, or more than 5 hashtags"
@@ -309,14 +268,13 @@ def main():
             for t in r["trials"]:
                 j = done(state, t["file"] + "/trial")
                 print(f"{t['file']:22} trial {j['published'][:16] + ' ' + (j.get('link') or '') if j else '-'}")
-            j, d = done(state, r["name"] + "/feed"), feed_due(plan, state, r)
-            print(f"{r['name']:22} FEED  {j['published'][:16] + ' ' + (j.get('link') or '') if j else f'due {d:%Y-%m-%d %H:%M}' if d else '-'}")
+            print(f"{r['name']:22} feed  {r['feed']} (scheduled on instagram.com)")
     elif cmd == ["check"]:
         api = Instagram()
         print("account ok, recent posts readable:", len(api.recent()))
         for r in plan["reels"]:
             have = json.loads(sh("gh", "release", "view", r["name"], "--json", "assets"))["assets"]
-            miss = {f"{n}.mp4" for n in [r["name"], *(t["file"] for t in r["trials"])]} - {a["name"] for a in have}
+            miss = {f"{n}.mp4" for n in [t["file"] for t in r["trials"]]} - {a["name"] for a in have}
             print(r["name"], "videos", "MISSING " + ", ".join(sorted(miss)) if miss else "all there")
             if miss:
                 sys.exit(1)
@@ -324,7 +282,7 @@ def main():
         if os.environ.get("GITHUB_ACTIONS") != "true":
             sys.exit("Only GitHub posts, so that nothing is ever posted from two places.")
         before = state.get("stopped")
-        run(plan, state, save, Instagram, video, lambda: datetime.now(PKT), time.sleep, lambda t: print(t, flush=True))
+        run(plan, state, save, Instagram, lambda: datetime.now(PKT), time.sleep, lambda t: print(t, flush=True))
         if state.get("stopped") and not before:
             sys.exit(1)     # a failed run makes GitHub send an email
     else:

@@ -22,5 +22,6 @@ also looks for the same first caption line on the profile. If anything is unclea
 **Token:** the secret `IG_TOKEN`, never in a file here. When it stops working: Meta dashboard > API setup with Unified login >
 Generate token, run `Save token.cmd` on the owner's PC, then `python send_token.py`.
 
-Facts (tested 2026-12-27): host `graph.facebook.com`, files upload directly, no public link needed; Meta checks `trial_params`;
-trials show `is_shared_to_feed: false`.
+Facts (2026-12-27): host `graph.facebook.com`. Feed reels upload directly. **Trials must be given as a public link** (`video_url`): with the
+direct upload Instagram accepted `trial_params` but posted to everyone. A real trial shows `is_shared_to_feed: false`; the script
+checks that after every trial and stops if it's true.

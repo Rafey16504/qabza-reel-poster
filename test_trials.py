@@ -1,14 +1,16 @@
 """Pretend Instagram, pretend clock. Never touches the internet: python test_trials.py"""
-import copy, unittest
+import copy, os, unittest
 from datetime import datetime, timedelta
 import trials as T
+
+os.environ["GITHUB_REPOSITORY"] = "x/y"
 
 class Boom(Exception): pass
 
 class Fake:
     def __init__(s, w): s.w = w
-    def start(s, caption, trial):
-        w = s.w; w.n += 1; c = f"c{w.n}"; w.cont[c] = dict(caption=caption, trial=trial, st="FINISHED"); return c, "u"
+    def start(s, caption, link=None):
+        w = s.w; trial = bool(link); w.n += 1; c = f"c{w.n}"; w.cont[c] = dict(caption=caption, trial=trial, st="FINISHED"); return c, "u"
     def upload(s, uri, path):
         s.w.now += timedelta(minutes=3)
         if s.w.offline: raise T.NetError("x")

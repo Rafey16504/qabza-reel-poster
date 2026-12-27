@@ -59,11 +59,14 @@ class Instagram:
     def post(self, path, body):
         return self.call(GRAPH + path, json.dumps(body).encode(), {"Content-Type": "application/json"})
 
-    def start(self, caption, trial):
-        body = {"media_type": "REELS", "upload_type": "resumable", "caption": caption}
-        body.update({"trial_params": {"graduation_strategy": "MANUAL"}} if trial else {"share_to_feed": True})
+    def start(self, caption, link=None):
+        """A trial (link given: Instagram fetches the video itself) or a feed reel (uploaded from here).
+        A trial must not use the direct upload: Instagram accepts trial_params there, then posts to everyone (2026-12-27)."""
+        body = {"media_type": "REELS", "caption": caption}
+        body.update({"video_url": link, "trial_params": {"graduation_strategy": "MANUAL"}} if link
+                    else {"upload_type": "resumable", "share_to_feed": True})
         r = self.post(self.id + "/media", body)
-        return r["id"], r["uri"]
+        return r["id"], r.get("uri")
 
     def upload(self, uri, path):
         if urllib.parse.urlparse(uri).hostname != "rupload.facebook.com":
@@ -197,13 +200,14 @@ def do_job(api, video, job_, state, save, clock, sleep, log):
     if not job.get("container"):
         if job.get("fails", 0) >= 4:
             raise Halt(f"{key}: the video failed 4 times.")
-        path = video(reel, name)
+        src = link(reel, name) if kind == "trial" else video(reel, name)
         job["fails"] = job.get("fails", 0) + 1
         save()
         try:
-            cid, uri = api.start(caption, kind == "trial")
-            log(f"uploading {key}")
-            api.upload(uri, path)
+            cid, uri = api.start(caption, src if kind == "trial" else None)
+            log(f"sending {key}")
+            if kind == "feed":
+                api.upload(uri, src)
         except NetError:
             job["fails"] -= 1       # no internet is not the video's fault
             save()
@@ -271,6 +275,11 @@ def video(reel, name):
     if not f.exists():
         sh("gh", "release", "download", reel, "-p", f.name, "-D", str(f.parent))
     return f
+
+
+def link(reel, name):
+    """The public address of a trial version, for Instagram to fetch."""
+    return f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/{reel}/{name}.mp4"
 
 
 def check_plan(plan):

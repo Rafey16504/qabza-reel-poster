@@ -1,5 +1,5 @@
 """Instagram trial reels for @appqabza, on Meta's official API. Runs on GitHub Actions, see README.md.
-Only the trials: the main reels are scheduled on instagram.com itself (owner, 2026-12-28).
+Only the trials: the main reels are scheduled in Meta Business Suite (owner, 2026-12-28).
 
   python trials.py status    what is done and what comes next (posts nothing)
   python trials.py check     real account, posts nothing: token, account, plan and videos
@@ -268,7 +268,7 @@ def main():
             for t in r["trials"]:
                 j = done(state, t["file"] + "/trial")
                 print(f"{t['file']:22} trial {j['published'][:16] + ' ' + (j.get('link') or '') if j else '-'}")
-            print(f"{r['name']:22} feed  {r['feed']} (scheduled on instagram.com)")
+            print(f"{r['name']:22} feed  {r['feed']} (Meta Business Suite)")
     elif cmd == ["check"]:
         api = Instagram()
         print("account ok, recent posts readable:", len(api.recent()))

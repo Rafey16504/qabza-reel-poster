@@ -3,6 +3,7 @@ Runs on GitHub (workflow "Cut versions"), next to <reel>.mp4:  python two.py <re
 import json, re, subprocess, sys
 
 ZOOM, SPEED = 1.07, 1.08
+LESS_ZOOM = {"20-rope": 1.02}     # numbers close to the edge
 
 
 def sh(*c):
@@ -17,6 +18,7 @@ def probe(f):
 
 
 reel, kind = sys.argv[1:]
+ZOOM = LESS_ZOOM.get(reel, ZOOM)
 src, out = f"{reel}.mp4", f"{reel}-{kind}.mp4"
 if kind == "zoom":
     w, h = (int(round(x / ZOOM / 2) * 2) for x in (1080, 1920))

@@ -157,7 +157,7 @@
   },
   {
    "name": "11-tiny-town",
-   "feed": null,
+   "feed": "2026-12-31 04:30",
    "trials": [
     {
      "file": "11-tiny-town-zoom",
@@ -171,7 +171,7 @@
   },
   {
    "name": "12-three-stops",
-   "feed": null,
+   "feed": "2026-12-31 05:30",
    "trials": [
     {
      "file": "12-three-stops-zoom",
@@ -185,7 +185,7 @@
   },
   {
    "name": "13-park-heist",
-   "feed": null,
+   "feed": "2026-12-31 06:30",
    "trials": [
     {
      "file": "13-park-heist-zoom",
@@ -199,7 +199,7 @@
   },
   {
    "name": "14-desire-path",
-   "feed": null,
+   "feed": "2026-12-31 07:30",
    "trials": [
     {
      "file": "14-desire-path-zoom",
@@ -213,7 +213,7 @@
   },
   {
    "name": "15-fireflies",
-   "feed": null,
+   "feed": "2026-12-31 08:30",
    "trials": [
     {
      "file": "15-fireflies-zoom",
@@ -227,7 +227,7 @@
   },
   {
    "name": "16-neon",
-   "feed": null,
+   "feed": "2026-12-31 09:30",
    "trials": [
     {
      "file": "16-neon-zoom",
@@ -241,7 +241,7 @@
   },
   {
    "name": "17-popup",
-   "feed": null,
+   "feed": "2026-12-31 10:30",
    "trials": [
     {
      "file": "17-popup-zoom",
@@ -255,7 +255,7 @@
   },
   {
    "name": "18-one-line",
-   "feed": null,
+   "feed": "2026-12-31 11:30",
    "trials": [
     {
      "file": "18-one-line-zoom",
@@ -269,7 +269,7 @@
   },
   {
    "name": "19-blueprint",
-   "feed": null,
+   "feed": "2026-12-31 12:30",
    "trials": [
     {
      "file": "19-blueprint-zoom",
@@ -283,7 +283,7 @@
   },
   {
    "name": "20-rope",
-   "feed": null,
+   "feed": "2026-12-31 13:30",
    "trials": [
     {
      "file": "20-rope-zoom",
@@ -297,7 +297,7 @@
   },
   {
    "name": "21-background",
-   "feed": null,
+   "feed": "2026-12-31 14:30",
    "trials": [
     {
      "file": "21-background-zoom",
@@ -311,7 +311,7 @@
   },
   {
    "name": "22-terminal",
-   "feed": null,
+   "feed": "2026-12-31 15:30",
    "trials": [
     {
      "file": "22-terminal-zoom",
@@ -325,7 +325,7 @@
   },
   {
    "name": "23-radar",
-   "feed": null,
+   "feed": "2026-12-31 16:30",
    "trials": [
     {
      "file": "23-radar-zoom",
@@ -339,7 +339,7 @@
   },
   {
    "name": "24-countdown",
-   "feed": null,
+   "feed": "2026-12-31 17:30",
    "trials": [
     {
      "file": "24-countdown-zoom",
@@ -353,7 +353,7 @@
   },
   {
    "name": "25-telestrator",
-   "feed": null,
+   "feed": "2026-12-31 18:30",
    "trials": [
     {
      "file": "25-telestrator-zoom",
@@ -367,7 +367,7 @@
   },
   {
    "name": "26-outside",
-   "feed": null,
+   "feed": "2026-12-31 19:30",
    "trials": [
     {
      "file": "26-outside-zoom",
@@ -381,7 +381,7 @@
   },
   {
    "name": "27-corridor",
-   "feed": null,
+   "feed": "2026-12-31 20:30",
    "trials": [
     {
      "file": "27-corridor-zoom",
@@ -395,7 +395,7 @@
   },
   {
    "name": "28-white-model",
-   "feed": null,
+   "feed": "2026-12-31 21:30",
    "trials": [
     {
      "file": "28-white-model-zoom",
@@ -409,7 +409,7 @@
   },
   {
    "name": "29-zoom-out",
-   "feed": null,
+   "feed": "2026-12-31 22:30",
    "trials": [
     {
      "file": "29-zoom-out-zoom",
@@ -423,7 +423,7 @@
   },
   {
    "name": "30-village",
-   "feed": null,
+   "feed": "2026-12-31 23:30",
    "trials": [
     {
      "file": "30-village-zoom",

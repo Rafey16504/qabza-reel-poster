@@ -13,9 +13,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PKT = timezone(timedelta(hours=5))
-BEFORE_FEED = timedelta(hours=6)          # last trial to feed (owner, 2026-12-27)
-TRIALS_START = 10                         # o'clock, the day before the feed post
-GAP = timedelta(hours=2, minutes=50)      # between two trials
+GAP = timedelta(minutes=25)               # one trial per half-hourly run (owner, 2026-12-30)
 GRAPH = "https://graph.facebook.com/v27.0/"
 
 
@@ -88,20 +86,17 @@ def done(state, name):
 
 
 def feed_at(reel):
-    return datetime.strptime(reel["feed"], "%Y-%m-%d %H:%M").replace(tzinfo=PKT)
-
-
-def trials_from(reel):
-    return (feed_at(reel) - timedelta(days=1)).replace(hour=TRIALS_START, minute=0)
+    """Time of the main post, or None while it isn't scheduled yet ("feed": null)."""
+    return datetime.strptime(reel["feed"], "%Y-%m-%d %H:%M").replace(tzinfo=PKT) if reel["feed"] else None
 
 
 def due(plan, state, now):
-    """The trial to post now, as (file, caption, reel name), or None. A reel's trials go out from 10:00 the day before its
-    feed post, until 6 hours before it. One that misses that is left out: it must never come after the main reel."""
+    """The trial to post now, as (file, caption, reel name), or None. In the order of plan.json, one per half hour.
+    One that misses its main reel's time is left out: it must never come after the main reel."""
     if any(now - when(j["published"]) < GAP for j in state["jobs"].values() if j.get("published")):
         return None
     for reel in plan["reels"]:
-        if trials_from(reel) <= now <= feed_at(reel) - BEFORE_FEED:
+        if feed_at(reel) is None or now < feed_at(reel):
             for t in reel["trials"]:
                 if not done(state, t["file"] + "/trial"):
                     return t["file"], t["caption"], reel["name"]
@@ -242,7 +237,7 @@ def link(reel, name):
 def check_plan(plan):
     names = [r["name"] for r in plan["reels"]] + [t["file"] for r in plan["reels"] for t in r["trials"]]
     caps = [t["caption"] for r in plan["reels"] for t in r["trials"]]
-    days = [feed_at(r) for r in plan["reels"]]
+    days = [feed_at(r) for r in plan["reels"] if r["feed"]]
     assert days == sorted(set(days)), "feed times must be in order and all different"
     assert len(names) == len(set(names)), "a name is used twice"
     assert len({title(c) for c in caps}) == len(caps), "two captions share their first line"
@@ -268,7 +263,7 @@ def main():
             for t in r["trials"]:
                 j = done(state, t["file"] + "/trial")
                 print(f"{t['file']:22} trial {j['published'][:16] + ' ' + (j.get('link') or '') if j else '-'}")
-            print(f"{r['name']:22} feed  {r['feed']} (Meta Business Suite)")
+            print(f"{r['name']:22} feed  {r['feed'] or 'not scheduled yet'} (Meta Business Suite)")
     elif cmd == ["check"]:
         api = Instagram()
         print("account ok, recent posts readable:", len(api.recent()))

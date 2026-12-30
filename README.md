@@ -1,8 +1,9 @@
 # Instagram trial reels (@appqabza)
 
 GitHub posts, the PC can be off. **It posts trials only, never a main reel** (owner, 2026-12-28). Every reel gets **2 trials, `-zoom` and
-`-fast`**, from 10:00 (Pakistan time) the day before its main post, at least 2 h 50 min apart and never later than 6 hours before it. A
-trial that misses that is left out. The main reel is scheduled in Meta Business Suite; `feed` in `plan.json` is only its time.
+`-fast`**, in the order of `plan.json`, one per half hour (owner, 2026-12-30; before that 2 h 50 min apart, the day before). A trial never
+comes after its main reel: one that misses that time is left out. The main reel is scheduled in Meta Business Suite; `feed` in `plan.json` is
+only its time, and `null` means it isn't scheduled yet: fill it in when it is. If Instagram's trial limit is reached, it waits 6 hours.
 
 **The timer** (`post.yml`) should look every half hour. New on 2026-12-28 and not once started by itself in its first hours, so check
 `gh run list --event schedule`. By hand: `gh workflow run post.yml -f command=run` posts the one that's due, if any.

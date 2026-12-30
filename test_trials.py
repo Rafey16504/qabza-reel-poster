@@ -53,14 +53,17 @@ class World:
         p = s.posts(); names = [n for n, _ in p]
         t.assertEqual(len(names), len(set(names)), names)
         if want is not None: t.assertEqual(len(p), want, (p, s.logs[-5:]))
-        for (_, a), (_, b) in zip(p, p[1:]): t.assertGreaterEqual(b - a, timedelta(hours=2, minutes=50))
-        for n, a in p:      # in its own day, and at least 6 hours before its feed post
+        for (_, a), (_, b) in zip(p, p[1:]): t.assertGreaterEqual(b - a, timedelta(minutes=25))
+        for n, a in p:      # never after its feed post
             r = s.plan["reels"][int(n[1]) - 1]
-            t.assertTrue(T.trials_from(r) <= a <= T.feed_at(r) - timedelta(hours=6), (n, a))
+            t.assertLess(a, T.feed_at(r), (n, a))
 
 class Tests(unittest.TestCase):
     def test_normal(s):
         w = World(); w.go(24 * 6); w.check(s); print("\nnormal:", *(f"{n} {a:%d %b %H:%M}" for n, a in w.posts()), sep="\n  ")
+    def test_no_feed_time(s):   # main reel not scheduled yet: its trials still go out, in order
+        w = World(); [r.update(feed=None) for r in w.plan["reels"][2:]]; T.check_plan(w.plan); w.go(24)
+        s.assertEqual([n for n, _ in w.posts()], [f"r{i}{v}" for i in range(1, 6) for v in "zf"])
     def test_not_live(s):
         w = World(live=False); w.go(72); s.assertEqual((w.media, w.cont), ([], {}))
     def test_any_start(s):      # started late: what no longer fits is left out, never posted late
@@ -90,8 +93,7 @@ class Tests(unittest.TestCase):
         import json
         plan, state = (json.loads((T.HERE / f).read_text("utf-8")) for f in ("plan.json", "state.json"))
         T.check_plan(plan); done = {k for k, j in state["jobs"].items() if j.get("published")}
-        first = T.trials_from(plan["reels"][0])
-        w = World(); w.plan = dict(plan, live=True); w.now = max([first] + [T.when(j["published"]) for j in state["jobs"].values() if j.get("published")])
+        w = World(); w.plan = dict(plan, live=True); w.now = max(T.when(j["published"]) for j in state["jobs"].values() if j.get("published"))
         w.disk = state; w.go(24 * (len(plan["reels"]) + 1))
         left = [t["caption"].split("\n")[0] for r in plan["reels"] for t in r["trials"] if t["file"] + "/trial" not in done]
         got = [T.title(m["caption"]) for m in w.media]

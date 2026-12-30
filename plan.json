@@ -73,7 +73,7 @@
   },
   {
    "name": "05-moon",
-   "feed": "2026-12-31 13:00",
+   "feed": "2026-12-30 22:30",
    "trials": [
     {
      "file": "05-moon-zoom",
@@ -87,7 +87,7 @@
   },
   {
    "name": "06-wolf",
-   "feed": "2026-12-31 20:00",
+   "feed": "2026-12-30 23:30",
    "trials": [
     {
      "file": "06-wolf-zoom",
@@ -101,7 +101,7 @@
   },
   {
    "name": "07-slime",
-   "feed": "2027-01-01 13:00",
+   "feed": "2026-12-31 00:30",
    "trials": [
     {
      "file": "07-slime-zoom",
@@ -115,7 +115,7 @@
   },
   {
    "name": "08-satellites",
-   "feed": "2027-01-01 20:00",
+   "feed": "2026-12-31 01:30",
    "trials": [
     {
      "file": "08-satellites-zoom",
@@ -129,7 +129,7 @@
   },
   {
    "name": "09-blobs",
-   "feed": "2027-01-02 13:00",
+   "feed": "2026-12-31 02:30",
    "trials": [
     {
      "file": "09-blobs-zoom",
@@ -143,7 +143,7 @@
   },
   {
    "name": "10-island",
-   "feed": "2027-01-02 20:00",
+   "feed": "2026-12-31 03:30",
    "trials": [
     {
      "file": "10-island-zoom",
@@ -157,7 +157,7 @@
   },
   {
    "name": "11-tiny-town",
-   "feed": "2027-01-03 13:00",
+   "feed": null,
    "trials": [
     {
      "file": "11-tiny-town-zoom",
@@ -171,7 +171,7 @@
   },
   {
    "name": "12-three-stops",
-   "feed": "2027-01-03 20:00",
+   "feed": null,
    "trials": [
     {
      "file": "12-three-stops-zoom",
@@ -185,7 +185,7 @@
   },
   {
    "name": "13-park-heist",
-   "feed": "2027-01-04 13:00",
+   "feed": null,
    "trials": [
     {
      "file": "13-park-heist-zoom",
@@ -199,7 +199,7 @@
   },
   {
    "name": "14-desire-path",
-   "feed": "2027-01-04 20:00",
+   "feed": null,
    "trials": [
     {
      "file": "14-desire-path-zoom",
@@ -213,7 +213,7 @@
   },
   {
    "name": "15-fireflies",
-   "feed": "2027-01-05 13:00",
+   "feed": null,
    "trials": [
     {
      "file": "15-fireflies-zoom",
@@ -227,7 +227,7 @@
   },
   {
    "name": "16-neon",
-   "feed": "2027-01-05 20:00",
+   "feed": null,
    "trials": [
     {
      "file": "16-neon-zoom",
@@ -241,7 +241,7 @@
   },
   {
    "name": "17-popup",
-   "feed": "2027-01-06 13:00",
+   "feed": null,
    "trials": [
     {
      "file": "17-popup-zoom",
@@ -255,7 +255,7 @@
   },
   {
    "name": "18-one-line",
-   "feed": "2027-01-06 20:00",
+   "feed": null,
    "trials": [
     {
      "file": "18-one-line-zoom",
@@ -269,7 +269,7 @@
   },
   {
    "name": "19-blueprint",
-   "feed": "2027-01-07 13:00",
+   "feed": null,
    "trials": [
     {
      "file": "19-blueprint-zoom",
@@ -283,7 +283,7 @@
   },
   {
    "name": "20-rope",
-   "feed": "2027-01-07 20:00",
+   "feed": null,
    "trials": [
     {
      "file": "20-rope-zoom",
@@ -297,7 +297,7 @@
   },
   {
    "name": "21-background",
-   "feed": "2027-01-08 13:00",
+   "feed": null,
    "trials": [
     {
      "file": "21-background-zoom",
@@ -311,7 +311,7 @@
   },
   {
    "name": "22-terminal",
-   "feed": "2027-01-08 20:00",
+   "feed": null,
    "trials": [
     {
      "file": "22-terminal-zoom",
@@ -325,7 +325,7 @@
   },
   {
    "name": "23-radar",
-   "feed": "2027-01-09 13:00",
+   "feed": null,
    "trials": [
     {
      "file": "23-radar-zoom",
@@ -339,7 +339,7 @@
   },
   {
    "name": "24-countdown",
-   "feed": "2027-01-09 20:00",
+   "feed": null,
    "trials": [
     {
      "file": "24-countdown-zoom",
@@ -353,7 +353,7 @@
   },
   {
    "name": "25-telestrator",
-   "feed": "2027-01-10 13:00",
+   "feed": null,
    "trials": [
     {
      "file": "25-telestrator-zoom",
@@ -367,7 +367,7 @@
   },
   {
    "name": "26-outside",
-   "feed": "2027-01-10 20:00",
+   "feed": null,
    "trials": [
     {
      "file": "26-outside-zoom",
@@ -381,7 +381,7 @@
   },
   {
    "name": "27-corridor",
-   "feed": "2027-01-11 13:00",
+   "feed": null,
    "trials": [
     {
      "file": "27-corridor-zoom",
@@ -395,7 +395,7 @@
   },
   {
    "name": "28-white-model",
-   "feed": "2027-01-11 20:00",
+   "feed": null,
    "trials": [
     {
      "file": "28-white-model-zoom",
@@ -409,7 +409,7 @@
   },
   {
    "name": "29-zoom-out",
-   "feed": "2027-01-12 13:00",
+   "feed": null,
    "trials": [
     {
      "file": "29-zoom-out-zoom",
@@ -423,7 +423,7 @@
   },
   {
    "name": "30-village",
-   "feed": "2027-01-12 20:00",
+   "feed": null,
    "trials": [
     {
      "file": "30-village-zoom",

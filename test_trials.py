@@ -101,7 +101,8 @@ class Tests(unittest.TestCase):
         T.check_plan(plan); done = {k for k, j in state["jobs"].items() if j.get("published")}
         w = World(); w.plan = dict(plan, live=True); w.now = max(T.when(j["published"]) for j in state["jobs"].values() if j.get("published"))
         w.disk = state; w.go(24 * (len(plan["reels"]) + 1))
-        first = max(T.when(j["published"]) for j in state["jobs"].values() if j.get("published"))      # main reel already out: its trials stay out
+        first = max(T.when(j["published"]) for j in state["jobs"].values() if j.get("published"))
+        first = max([first] + [T.when(state["wait_until"])] * ("wait_until" in state))      # main reel out by then: its trials stay out
         left = [t["caption"].split("\n")[0] for r in plan["reels"] if T.feed_at(r) is None or T.feed_at(r) > first for t in r["trials"] if t["file"] + "/trial" not in done]
         got = [T.title(m["caption"]) for m in w.media]
         s.assertEqual(sorted(got), sorted(left)); s.assertEqual(len(got), len(set(got)))

@@ -296,6 +296,9 @@
    "published": "2026-12-31T12:31:25.113655+05:00",
    "media": "17921339001589136",
    "link": "https://www.instagram.com/reel/DhmsglqRNm6/"
+  },
+  "20-rope-fast/trial": {
+   "fails": 1
   }
  },
  "wait_until": "2026-12-31T11:30:47.835515+05:00"

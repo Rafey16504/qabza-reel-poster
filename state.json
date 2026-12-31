@@ -286,6 +286,9 @@
    "published": "2026-12-31T12:02:18.552490+05:00",
    "media": "18117914105522254",
    "link": "https://www.instagram.com/reel/DhmpL_wSNWe/"
+  },
+  "20-rope-zoom/trial": {
+   "fails": 1
   }
  },
  "wait_until": "2026-12-31T11:30:47.835515+05:00"

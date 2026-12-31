@@ -85,9 +85,13 @@ def done(state, name):
     return j if j and j.get("published") else None
 
 
+def pkt(s):
+    return datetime.strptime(s, "%Y-%m-%d %H:%M").replace(tzinfo=PKT)
+
+
 def feed_at(reel):
     """Time of the main post, or None while it isn't scheduled yet ("feed": null)."""
-    return datetime.strptime(reel["feed"], "%Y-%m-%d %H:%M").replace(tzinfo=PKT) if reel["feed"] else None
+    return pkt(reel["feed"]) if reel["feed"] else None
 
 
 def due(plan, state, now):
@@ -98,6 +102,8 @@ def due(plan, state, now):
     for reel in plan["reels"]:
         if feed_at(reel) is None or now < feed_at(reel):
             for t in reel["trials"]:
+                if t.get("from") and now < pkt(t["from"]):
+                    break       # its window hasn't opened yet (optional "from" in plan.json)
                 if not done(state, t["file"] + "/trial"):
                     return t["file"], t["caption"], reel["name"]
     return None
@@ -239,6 +245,7 @@ def check_plan(plan):
     caps = [t["caption"] for r in plan["reels"] for t in r["trials"]]
     days = [feed_at(r) for r in plan["reels"] if r["feed"]]
     assert days == sorted(set(days)), "feed times must be in order and all different"
+    assert all(pkt(t["from"]) < feed_at(r) for r in plan["reels"] for t in r["trials"] if t.get("from") and r["feed"]), "a trial starts after its main reel"
     assert len(names) == len(set(names)), "a name is used twice"
     assert len({title(c) for c in caps}) == len(caps), "two captions share their first line"
     assert all(len(c) <= 2200 and c.count("#") <= 5 for c in caps), "caption too long, or more than 5 hashtags"

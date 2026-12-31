@@ -89,13 +89,20 @@ class Tests(unittest.TestCase):
         w = World(); w.ignores_trial = True; w.go(72); s.assertEqual(len(w.media), 1); s.assertIn("feed", w.disk["stopped"])
     def test_trial_limit_waits(s):
         w = World(); w.fail = [None, None, "limit"]; w.go(24 * 6); w.check(s)
+    def test_window(s):     # "from": never earlier, still before the main reel
+        w = World()
+        for r in w.plan["reels"]:
+            for q, h in zip(r["trials"], (3, 1.5)): q["from"] = f"{T.feed_at(r) - timedelta(hours=h):%Y-%m-%d %H:%M}"
+        T.check_plan(w.plan); w.go(24 * 6); w.check(s); opens = {q["file"]: T.pkt(q["from"]) for r in w.plan["reels"] for q in r["trials"]}
+        for n, a in w.posts(): s.assertGreaterEqual(a, opens[n]); s.assertLess(a - opens[n], timedelta(minutes=40))
     def test_the_real_plan(s):      # the real reels and the real state, played to the end
         import json
         plan, state = (json.loads((T.HERE / f).read_text("utf-8")) for f in ("plan.json", "state.json"))
         T.check_plan(plan); done = {k for k, j in state["jobs"].items() if j.get("published")}
         w = World(); w.plan = dict(plan, live=True); w.now = max(T.when(j["published"]) for j in state["jobs"].values() if j.get("published"))
         w.disk = state; w.go(24 * (len(plan["reels"]) + 1))
-        left = [t["caption"].split("\n")[0] for r in plan["reels"] for t in r["trials"] if t["file"] + "/trial" not in done]
+        first = max(T.when(j["published"]) for j in state["jobs"].values() if j.get("published"))      # main reel already out: its trials stay out
+        left = [t["caption"].split("\n")[0] for r in plan["reels"] if T.feed_at(r) is None or T.feed_at(r) > first for t in r["trials"] if t["file"] + "/trial" not in done]
         got = [T.title(m["caption"]) for m in w.media]
         s.assertEqual(sorted(got), sorted(left)); s.assertEqual(len(got), len(set(got)))
         print("\nreal plan:", len(got), "trials,", f"{w.posts()[0][1]:%d %b %H:%M} to {w.posts()[-1][1]:%d %b %H:%M}")

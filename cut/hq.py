@@ -14,6 +14,7 @@ X = {
 FF = os.environ.get("VMAF_FFMPEG", "ffmpeg")
 run = lambda *a: subprocess.run(a, check=True)
 probe = lambda f, *a: subprocess.run(["ffprobe", "-v", "error", *a, "-of", "csv=p=0", f], check=True, capture_output=True, text=True).stdout.strip()
+fps = eval(probe(src, "-select_streams", "v:0", "-show_entries", "stream=r_frame_rate").split(",")[0].split()[0])
 d = float(probe(src, "-show_entries", "format=duration"))
 target = 9.8e6
 while True:
@@ -53,14 +54,14 @@ r["original_info"] = probe(src, "-show_entries", "stream=codec_name,width,height
 r["info"] = probe(out, "-show_entries", "stream=codec_name,width,height,r_frame_rate,color_space,duration")
 worst = []                                               # the worst frames, at least a second apart
 for i in sorted(range(len(new)), key=new.__getitem__):
-    if all(abs(i - j) >= 60 for j in worst):
+    if all(abs(i - j) >= fps for j in worst):
         worst.append(i)
     if len(worst) == 5:
         break
 r["worst"] = [[i, round(new[i], 1)] for i in worst]
 files = [src, out] + ([old] if old else [])
 for i in worst:
-    a = [y for f in files for y in ("-ss", f"{max(i / 60 - .004, 0):.4f}", "-i", f)]
+    a = [y for f in files for y in ("-ss", f"{max(i / fps - .004, 0):.4f}", "-i", f)]
     run("ffmpeg", "-y", "-loglevel", "error", *a, "-filter_complex", f"hstack=inputs={len(files)}", "-frames:v", "1", "-q:v", "2", f"{base}-{variant}-f{i}.jpg")
 json.dump(r, open(f"{base}-{variant}.json", "w"), indent=1)
 print(json.dumps(r, indent=1))

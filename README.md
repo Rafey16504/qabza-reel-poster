@@ -11,6 +11,7 @@ only its time, and `null` means it isn't scheduled yet: fill it in when it is. I
 **This repo is public**: videos and captions can be seen before they're posted. No secrets, emails or private paths in any file.
 
 - `plan.json`: the one list. Order, trial captions, main post time, and `"live"` (false = posts nothing). First caption lines must all be different.
+- `"from"` on a trial (optional): not before this time. Used since 1 Jan 2027: one main reel every 4 hours, trials 3 h and 1.5 h before it (owner).
 - Videos: files of the GitHub release named after the reel (`31-website-zoom.mp4`, `31-website-fast.mp4`).
 - `trials.py`: `status`, `check`, `run`. `run` only works on GitHub, so nothing is posted from two places.
 - `state.json`: written by GitHub, so `git pull` before changing anything. Never delete it.

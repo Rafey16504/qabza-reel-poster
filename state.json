@@ -343,6 +343,9 @@
    "published": "2026-12-31T21:01:28.301341+05:00",
    "media": "18040172414856755",
    "link": "https://www.instagram.com/reel/Dhnm4R7hBxU/"
+  },
+  "29-zoom-out-zoom/trial": {
+   "fails": 1
   }
  },
  "wait_until": "2026-12-31T19:31:33.592985+05:00"

@@ -1,8 +1,9 @@
 # Instagram trial reels (@appqabza)
 
 GitHub posts, the PC can be off. **It posts trials only, never a main reel** (owner, 2026-12-28). Every reel gets **2 trials, `-zoom` and
-`-fast`**, in the order of `plan.json`, one per half hour (owner, 2026-12-30; before that 2 h 50 min apart, the day before). A trial never
-comes after its main reel: one that misses that time is left out. The main reel is scheduled in Meta Business Suite; `feed` in `plan.json` is
+`-fast`**, in the order of `plan.json`. **At least 6 hours between two trials, and between a trial and any main reel, before and after** (owner,
+2027-01-01). A trial may come after its own main reel. With main reels at 17:00 and 23:00 that leaves 05:00 and 11:00, so 2 trials a day; on days
+without main reels 4. 10 minutes of slack for late runs. The script only knows the main reels in `plan.json`: add new ones there as soon as they're scheduled. The main reel is scheduled in Meta Business Suite; `feed` in `plan.json` is
 only its time, and `null` means it isn't scheduled yet: fill it in when it is. If Instagram's trial limit is reached, it waits 6 hours.
 
 **The timer** (`post.yml`) should look every half hour. New on 2026-12-28 and not once started by itself in its first hours, so check
@@ -11,7 +12,7 @@ only its time, and `null` means it isn't scheduled yet: fill it in when it is. I
 **This repo is public**: videos and captions can be seen before they're posted. No secrets, emails or private paths in any file.
 
 - `plan.json`: the one list. Order, trial captions, main post time, and `"live"` (false = posts nothing). First caption lines must all be different.
-- `"from"` on a trial (optional): not before this time. Used since 1 Jan 2027: one main reel every 4 hours, trials 3 h and 1.5 h before it (owner).
+- `"first"`: the trials start at this reel. Earlier ones that were left out under the old rules stay out.
 - Videos: files of the GitHub release named after the reel (`31-website-zoom.mp4`, `31-website-fast.mp4`).
 - `trials.py`: `status`, `check`, `run`. `run` only works on GitHub, so nothing is posted from two places.
 - `state.json`: written by GitHub, so `git pull` before changing anything. Never delete it.

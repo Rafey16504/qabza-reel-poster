@@ -13,7 +13,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PKT = timezone(timedelta(hours=5))
-GAP = timedelta(minutes=25)               # one trial per half-hourly run (owner, 2026-12-30)
+GAP = timedelta(hours=6) - timedelta(minutes=10)   # 6 h to the last trial and to every main reel, both sides (owner, 2027-01-01); 10 min for late runs
 GRAPH = "https://graph.facebook.com/v27.0/"
 
 
@@ -94,18 +94,23 @@ def feed_at(reel):
     return pkt(reel["feed"]) if reel["feed"] else None
 
 
+def waiting(plan):
+    """The reels from "first" on. Trials of earlier reels that were left out under the old rules stay out."""
+    names = [r["name"] for r in plan["reels"]]
+    return plan["reels"][names.index(plan["first"]) if plan.get("first") else 0:]
+
+
 def due(plan, state, now):
-    """The trial to post now, as (file, caption, reel name), or None. In the order of plan.json, one per half hour.
-    One that misses its main reel's time is left out: it must never come after the main reel."""
+    """The trial to post now, as (file, caption, reel name), or None. In the order of plan.json, from the reel named in "first".
+    At least 6 hours from the last trial and from every main reel; it may come after its own main reel (owner, 2027-01-01)."""
     if any(now - when(j["published"]) < GAP for j in state["jobs"].values() if j.get("published")):
         return None
-    for reel in plan["reels"]:
-        if feed_at(reel) is None or now < feed_at(reel):
-            for t in reel["trials"]:
-                if t.get("from") and now < pkt(t["from"]):
-                    break       # its window hasn't opened yet (optional "from" in plan.json)
-                if not done(state, t["file"] + "/trial"):
-                    return t["file"], t["caption"], reel["name"]
+    if any(abs(now - feed_at(r)) < GAP for r in plan["reels"] if r["feed"]):
+        return None
+    for reel in waiting(plan):
+        for t in reel["trials"]:
+            if not done(state, t["file"] + "/trial"):
+                return t["file"], t["caption"], reel["name"]
     return None
 
 
@@ -245,7 +250,7 @@ def check_plan(plan):
     caps = [t["caption"] for r in plan["reels"] for t in r["trials"]]
     days = [feed_at(r) for r in plan["reels"] if r["feed"]]
     assert days == sorted(set(days)), "feed times must be in order and all different"
-    assert all(pkt(t["from"]) < feed_at(r) for r in plan["reels"] for t in r["trials"] if t.get("from") and r["feed"]), "a trial starts after its main reel"
+    assert not plan.get("first") or plan["first"] in names, "\"first\" is not a reel in the plan"
     assert len(names) == len(set(names)), "a name is used twice"
     assert len({title(c) for c in caps}) == len(caps), "two captions share their first line"
     assert all(len(c) <= 2200 and c.count("#") <= 5 for c in caps), "caption too long, or more than 5 hashtags"

@@ -407,6 +407,9 @@
    "published": "2027-01-01T14:31:36.637882+05:00",
    "media": "18132964310314088",
    "link": "https://www.instagram.com/reel/DhpfCDJhOM1/"
+  },
+  "path-zoom/trial": {
+   "fails": 1
   }
  },
  "wait_until": "2027-01-01T13:00:47.134763+05:00"

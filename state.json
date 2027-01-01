@@ -437,6 +437,9 @@
    "published": "2027-01-01T19:01:44.311381+05:00",
    "media": "17878879353639891",
    "link": "https://www.instagram.com/reel/Dhp98Z9N0z0/"
+  },
+  "rent-fast/trial": {
+   "fails": 1
   }
  },
  "wait_until": "2027-01-01T13:00:47.134763+05:00"

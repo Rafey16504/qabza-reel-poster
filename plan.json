@@ -1,7 +1,7 @@
 {
  "live": true,
  "first": "loop-firework",
- "if_time": ["rent", "legend", "sleepwalk", "duck", "shoes", "line", "slow"],
+ "before": ["bluedoor", "balloon", "rent", "legend", "sleepwalk", "duck", "shoes", "line", "slow", "13-park-heist", "14-desire-path", "15-fireflies", "16-neon", "17-popup", "18-one-line", "19-blueprint", "21-background", "22-terminal", "23-radar", "24-countdown", "25-telestrator", "26-outside", "27-corridor", "29-zoom-out", "30-village"],
  "reels": [
   {
    "name": "31-website",

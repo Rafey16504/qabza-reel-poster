@@ -71,8 +71,8 @@ class Instagram:
     def publish(self, container):
         return self.post(self.id + "/media_publish", {"creation_id": container})["id"]
 
-    def recent(self):
-        return self.call(GRAPH + self.id + "/media?fields=id,caption,timestamp,permalink,is_shared_to_feed&limit=50")["data"]
+    def recent(self, n=50):
+        return self.call(GRAPH + self.id + "/media?fields=id,caption,timestamp,permalink,is_shared_to_feed&limit=" + str(n))["data"]
 
 
 # ---------- what is due ----------
@@ -95,11 +95,11 @@ def feed_at(reel):
 
 
 def waiting(plan):
-    """The reels from "first" on, then the earlier ones named in "if_time", only when nothing else waits (owner, 2027-01-01).
-    Trials of all other earlier reels stay out."""
-    reels = {r["name"]: r for r in plan["reels"]}; later = plan.get("if_time", []); names = list(reels)
+    """The reels named in "before", in that order, then the reels from "first" on (owner, 2027-01-01, late evening).
+    Any other reel earlier than "first" stays out."""
+    reels = {r["name"]: r for r in plan["reels"]}; early = plan.get("before", []); names = list(reels)
     main = names[names.index(plan["first"]) if plan.get("first") else 0:]
-    return [reels[n] for n in main if n not in later] + [reels[n] for n in later]
+    return [reels[n] for n in early] + [reels[n] for n in main if n not in early]
 
 
 def due(plan, state, now):
@@ -222,6 +222,9 @@ def run(plan, state, save, api_factory, clock, sleep, log):
     except (ApiError, Halt) as e:
         if isinstance(e, ApiError):
             if e.sub == 2207078:
+                j = state["jobs"][job[0] + "/trial"]      # the limit isn't the draft's fault: don't count it towards the 3 tries
+                if j.get("tries"):
+                    j["tries"] -= 1
                 state["wait_until"] = (clock() + timedelta(hours=6)).isoformat()
                 save()
                 return log("Trial limit reached, waiting 6 hours")
@@ -253,7 +256,7 @@ def check_plan(plan):
     days = [feed_at(r) for r in plan["reels"] if r["feed"]]
     assert days == sorted(set(days)), "feed times must be in order and all different"
     assert not plan.get("first") or plan["first"] in names, "\"first\" is not a reel in the plan"
-    assert set(plan.get("if_time", [])) <= set(names), "\"if_time\" names a reel that is not in the plan"
+    assert set(plan.get("before", [])) <= {r["name"] for r in plan["reels"]}, "\"before\" names a reel that is not in the plan"
     assert len(names) == len(set(names)), "a name is used twice"
     assert len({title(c) for c in caps}) == len(caps), "two captions share their first line"
     assert all(len(c) <= 2200 and c.count("#") <= 5 for c in caps), "caption too long, or more than 5 hashtags"
@@ -281,7 +284,14 @@ def main():
             print(f"{r['name']:22} feed  {r['feed'] or 'not scheduled yet'} (Meta Business Suite)")
     elif cmd == ["check"]:
         api = Instagram()
-        print("account ok, recent posts readable:", len(api.recent()))
+        print("account ok, recent posts readable:", len(posts := api.recent(100)))
+        seen = {m["id"]: m for m in posts}; bad = 0
+        for k, j in state["jobs"].items():
+            if j.get("published"):
+                m = seen.get(j.get("media")); feed = m.get("is_shared_to_feed") if m else None
+                bad += feed is True
+                print(f"{k:28}", "not among the last 100 posts" if not m else "ON THE FEED, NOT A TRIAL" if feed else "trial ok" if feed is False else "no answer")
+        print("trials on the feed by mistake:", bad)
         for r in plan["reels"]:
             have = json.loads(sh("gh", "release", "view", r["name"], "--json", "assets"))["assets"]
             miss = {f"{n}.mp4" for n in [t["file"] for t in r["trials"]]} - {a["name"] for a in have}

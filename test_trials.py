@@ -91,9 +91,11 @@ class Tests(unittest.TestCase):
         w = World(); w.fail = [None, None, "limit"]; w.go(24 * 10); w.check(s)
     def test_first(s):      # reels before "first" stay out
         w = World(); w.plan["first"] = "r3"; T.check_plan(w.plan); w.go(24 * 9); w.check(s, 6); s.assertEqual({n[:2] for n, _ in w.posts()}, {"r3", "r4", "r5"})
-    def test_if_time(s):    # named older reels go last
-        w = World(); w.plan.update(first="r3", if_time=["r1"]); T.check_plan(w.plan); w.go(24 * 9); w.check(s, 8)
-        s.assertEqual([n for n, _ in w.posts()], ["r3z", "r3f", "r4z", "r4f", "r5z", "r5f", "r1z", "r1f"])
+    def test_limit_is_no_try(s):    # many limit answers in a row only wait, they never stop everything
+        w = World(); w.fail = ["refuse"] + ["limit"] * 6; w.go(24 * 12); w.check(s); s.assertNotIn("stopped", w.disk)
+    def test_before(s):     # named older reels go first
+        w = World(); w.plan.update(first="r3", before=["r1"]); T.check_plan(w.plan); w.go(24 * 9); w.check(s, 8)
+        s.assertEqual([n for n, _ in w.posts()], ["r1z", "r1f", "r3z", "r3f", "r4z", "r4f", "r5z", "r5f"])
     def test_two_a_day(s):  # main reels at 17:00 and 23:00 leave room for 05:00 and 11:00
         w = World(start="2027-01-03 00:10"); feeds = [f"2027-01-{d:02d} {h}:00" for d in range(2, 12) for h in (17, 23)]
         for i, f in enumerate(feeds): (w.plan["reels"].append(dict(name=f"x{i}", feed=f, trials=[])))

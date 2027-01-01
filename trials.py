@@ -95,9 +95,11 @@ def feed_at(reel):
 
 
 def waiting(plan):
-    """The reels from "first" on. Trials of earlier reels that were left out under the old rules stay out."""
-    names = [r["name"] for r in plan["reels"]]
-    return plan["reels"][names.index(plan["first"]) if plan.get("first") else 0:]
+    """The reels from "first" on, then the earlier ones named in "if_time", only when nothing else waits (owner, 2027-01-01).
+    Trials of all other earlier reels stay out."""
+    reels = {r["name"]: r for r in plan["reels"]}; later = plan.get("if_time", []); names = list(reels)
+    main = names[names.index(plan["first"]) if plan.get("first") else 0:]
+    return [reels[n] for n in main if n not in later] + [reels[n] for n in later]
 
 
 def due(plan, state, now):
@@ -251,6 +253,7 @@ def check_plan(plan):
     days = [feed_at(r) for r in plan["reels"] if r["feed"]]
     assert days == sorted(set(days)), "feed times must be in order and all different"
     assert not plan.get("first") or plan["first"] in names, "\"first\" is not a reel in the plan"
+    assert set(plan.get("if_time", [])) <= set(names), "\"if_time\" names a reel that is not in the plan"
     assert len(names) == len(set(names)), "a name is used twice"
     assert len({title(c) for c in caps}) == len(caps), "two captions share their first line"
     assert all(len(c) <= 2200 and c.count("#") <= 5 for c in caps), "caption too long, or more than 5 hashtags"

@@ -1,6 +1,7 @@
 {
  "live": true,
- "first": "rent",
+ "first": "loop-firework",
+ "if_time": ["rent", "legend", "sleepwalk", "duck", "shoes", "line", "slow"],
  "reels": [
   {
    "name": "31-website",

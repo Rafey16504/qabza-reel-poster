@@ -12,7 +12,8 @@ only its time, and `null` means it isn't scheduled yet: fill it in when it is. I
 **This repo is public**: videos and captions can be seen before they're posted. No secrets, emails or private paths in any file.
 
 - `plan.json`: the one list. Order, trial captions, main post time, and `"live"` (false = posts nothing). First caption lines must all be different.
-- `"first"`: the trials start at this reel. Earlier ones that were left out under the old rules stay out.
+- `"first"`: the trials start at this reel, so loops and coordination videos go first (owner, 2027-01-01). All earlier ones stay out, except
+  those named in `"if_time"` (the latest In this town reels): they go out only when nothing else is waiting.
 - Videos: files of the GitHub release named after the reel (`31-website-zoom.mp4`, `31-website-fast.mp4`).
 - `trials.py`: `status`, `check`, `run`. `run` only works on GitHub, so nothing is posted from two places.
 - `state.json`: written by GitHub, so `git pull` before changing anything. Never delete it.
